@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RRT-B2 v5 // BLACK OPS EDITION</title>
+<link id="favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='black'/><text y='68' x='50' font-size='70' text-anchor='middle' fill='%23ff0040' font-family='monospace'>R</text></svg>">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#ff0040; --green:#00ff41; --black:#000000; }
+  * { scrollbar-width: thin; scrollbar-color: var(--green) #000; }
+  html,body { background:#000; color:#00ff41; font-family:'JetBrains Mono', monospace; overflow:hidden; }
+  body.stealth { filter: grayscale(0.9) brightness(0.7); }
+  #scanlines { pointer-events:none; position:fixed; inset:0; background:repeating-linear-gradient(0deg, rgba(0,255,65,0.06) 0px, transparent 2px, transparent 3px); z-index:9999; mix-blend-mode: screen; opacity:0.7; }
+  #watermark { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-22deg); font-size:7vw; color:rgba(255,0,64,0.035); font-weight:900; pointer-events:none; z-index:1; white-space:nowrap; letter-spacing:0.1em; font-family:'Share Tech Mono', monospace; text-shadow:0 0 20px rgba(255,0,64,0.2); }
+  .phosphor { text-shadow:0 0 2px var(--green),0 0 10px rgba(0,255,65,0.5); }
+  .red-glow { text-shadow:0 0 2px var(--red),0 0 12px rgba(255,0,64,0.6); }
+  .glitch:hover .glitch-text { animation:glitch 0.3s infinite; }
+  @keyframes glitch {
+    0% { text-shadow:2px 0 var(--red), -2px 0 var(--green); transform:translate(0); }
+    20% { text-shadow:-2px 0 var(--red), 2px 0 var(--green); transform:translate(-1px,1px); }
+    40% { text-shadow:2px 0 var(--red), -1px 0 var(--green); }
+    60% { transform:translate(1px,-1px); }
+    80% { text-shadow:-1px 0 var(--red), 1px 0 var(--green); }
+  }
+  .boot-text { font-family:'Share Tech Mono', monospace; }
+  .crt-flicker { animation:flicker 0.15s infinite linear alternate; }
+  @keyframes flicker { 0%{opacity:0.97} 100%{opacity:1} }
+  .tool-card { background:linear-gradient(180deg, #050505, #000); border:1px solid rgba(0,255,65,0.2); transition:all 0.2s; }
+  .tool-card:hover { border-color:var(--red); box-shadow:0 0 15px rgba(255,0,64,0.3), inset 0 0 15px rgba(0,0,0,0.8); transform:translateY(-2px); }
+  .tab-active { background:var(--red) !important; color:#000 !important; box-shadow:0 0 15px rgba(255,0,64,0.5); }
+  ::-webkit-scrollbar { width:8px; height:8px; } ::-webkit-scrollbar-track { background:#000; } ::-webkit-scrollbar-thumb { background:#00ff41; }
+  .matrix { font-family:'Share Tech Mono'; }
+  .terminal-line::before { content:'>'; color:var(--red); margin-right:8px; }
+  @media (max-width:768px){ #sidebar{transform:translateX(-100%);} #sidebar.open{transform:translateX(0);} }
+</style>
+</head>
+<body class="crt-flicker">
+<div id="scanlines"></div>
+<div id="watermark">AUTHORIZED USE ONLY • §202a StGB</div>
+<canvas id="matrix" class="fixed inset-0 w-full h-full -z-0 opacity-0 transition-opacity duration-500 pointer-events-none"></canvas>
+
+<!-- BOOT SEQUENCE -->
+<div id="boot" class="fixed inset-0 z-[100] bg-black flex items-center justify-center">
+  <div class="w-full max-w-4xl p-6">
+    <div class="border border-[#00ff41]/50 bg-black p-4 h-[70vh] overflow-hidden shadow-[0_0_40px_rgba(0,255,65,0.2)]">
+      <div class="flex items-center gap-2 border-b border-[#00ff41]/30 pb-2 mb-2">
+        <div class="w-3 h-3 rounded-full bg-[#ff0040] animate-pulse"></div>
+        <span class="text-[#ff0040] font-bold">RRT-B2 BOOTLOADER v5.0.3</span>
+      </div>
+      <pre id="bootlog" class="boot-text text-sm leading-5 text-[#00ff41] whitespace-pre-wrap"></pre>
+      <div class="mt-2 text-[#ff0040] animate-pulse">_</div>
+    </div>
+  </div>
+</div>
+
+<!-- LEGAL WARNING -->
+<div id="legal" class="fixed inset-0 z-[90] bg-black/95 hidden items-center justify-center p-4">
+  <div class="border-2 border-[#ff0040] max-w-2xl w-full bg-black shadow-[0_0_60px_rgba(255,0,64,0.4)]">
+    <div class="bg-[#ff0040] text-black p-3 font-black text-xl flex items-center gap-3">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      WARNUNG - STRENG VERTRAULICH
+    </div>
+    <div class="p-6 space-y-4">
+      <p class="text-2xl font-bold red-glow text-center">NUR FÜR EIGENE NETZWERKE<br>ODER MIT SCHRIFTLICHER ERLAUBNIS</p>
+      <div class="border border-[#00ff41]/30 p-4 bg-[#00ff41]/5 text-sm leading-relaxed">
+        <p class="mb-2 text-[#ff0040] font-bold">RRT-B2 v5 BLACK OPS EDITION</p>
+        <p>Dieses System ist ausschließlich für autorisierte Penetrationstests, IT-Sicherheitsausbildung, Forschung und eigene Labornetzwerke bestimmt.</p>
+        <ul class="list-disc ml-5 mt-3 space-y-1">
+          <li>Missbrauch ist strafbar nach §202a, §202b, §303a StGB</li>
+          <li>Alle Aktionen werden protokolliert</li>
+          <li>Keine illegalen Funktionen enthalten - nur Simulation & Ausbildung</li>
+          <li>Benutzung = Bestätigung der rechtlichen Verantwortung</li>
+        </ul>
+      </div>
+      <div class="flex gap-3">
+        <button id="decline" class="flex-1 py-3 border border-[#666] hover:bg-[#111]">ABBRECHEN</button>
+        <button id="accept" class="flex-1 py-3 bg-[#ff0040] text-black font-black hover:shadow-[0_0_20px_rgba(255,0,64,0.7)] transition">ICH BESTÄTIGE - AUTORISIERTE NUTZUNG</button>
+      </div>
+      <p class="text-[10px] text-center opacity-60">Durch Klick bestätigst du, dass du die Software nur legal einsetzt. Educational Use Only.</p>
+    </div>
+  </div>
+</div>
+
+<!-- AUTHORIZATION MODAL -->
+<div id="authModal" class="fixed inset-0 z-[80] bg-black/90 hidden items-center justify-center p-4">
+  <div class="border border-[#ff0040] bg-black w-full max-w-md shadow-[0_0_40px_rgba(255,0,64,0.3)]">
+    <div class="p-4 border-b border-[#ff0040]/50 text-[#ff0040] font-bold">AUTORISIERUNG ERFORDERLICH</div>
+    <div class="p-5 space-y-4">
+      <p id="authText" class="text-sm">Hast du schriftliche Erlaubnis für diese Aktion?</p>
+      <div class="bg-[#ff0040]/10 border border-[#ff0040]/30 p-3 text-xs">Ziel: <span id="authTarget" class="text-white">-</span></div>
+      <div class="flex gap-3">
+        <button id="authNo" class="flex-1 py-2 border border-[#333]">NEIN</button>
+        <button id="authYes" class="flex-1 py-2 bg-[#00ff41] text-black font-bold">JA, ICH HABE ERLAUBNIS</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden h-screen w-screen flex flex-col">
+  <!-- TOP BAR -->
+  <header class="h-12 border-b border-[#00ff41]/30 bg-black/90 backdrop-blur flex items-center px-3 gap-3 z-40">
+    <button id="menuBtn" class="md:hidden p-1"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="flex items-center gap-2">
+      <div class="w-2 h-2 bg-[#ff0040] rounded-full animate-pulse"></div>
+      <span id="app-title" class="font-black tracking-widest text-[#ff0040]">RRT-B2 v5</span>
+      <span class="text-[10px] px-1.5 py-0.5 bg-[#ff0040] text-black font-bold">BLACK OPS</span>
+    </div>
+    <div class="flex-1"></div>
+    <div class="hidden md:flex items-center gap-4 text-[11px] opacity-70">
+      <span id="statusNet" class="flex items-center gap-1"><span class="w-1.5 h-1.5 bg-[#00ff41] rounded-full"></span>OFFLINE LAB</span>
+      <span id="clock" class="tabular-nums">00:00:00</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="matrixBtn" class="p-1.5 hover:text-[#ff0040]" title="Matrix">⌖</button>
+      <button id="soundBtn" class="p-1.5 hover:text-[#ff0040]" title="Sound">♪</button>
+      <button id="stealthBtn" class="p-1.5 hover:text-[#ff0040]" title="Stealth">◐</button>
+      <button id="fsBtn" class="p-1.5 hover:text-[#ff0040]" title="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="absolute md:relative z-30 w-60 shrink-0 bg-black/95 border-r border-[#00ff41]/20 h-full flex flex-col transition-transform duration-300">
+      <div class="p-3 border-b border-[#00ff41]/10">
+        <div class="text-[10px] uppercase tracking-widest opacity-60 mb-2">Operation Modules</div>
+        <div class="space-y-1" id="tabs">
+          <button data-tab="blackops" class="tab w-full text-left px-3 py-2 text-sm border-[#ff0040]/50 bg-[#ff0040]/10 tab-active">◆ BLACK OPS</button>
+          <button data-tab="redteam" class="tab w-full text-left px-3 py-2 text-sm border border-[#00ff41]/20 hover:border-[#00ff41]/50">◆ RED TEAM</button>
+          <button data-tab="forensics" class="tab w-full text-left px-3 py-2 text-sm border border-[#00ff41]/20 hover:border-[#00ff41]/50">◆ FORENSICS</button>
+          <button data-tab="crypto" class="tab w-full text-left px-3 py-2 text-sm border border-[#00ff41]/20 hover:border-[#00ff41]/50">◆ CRYPTO WARFARE</button>
+          <button data-tab="logs" class="tab w-full text-left px-3 py-2 text-sm border border-[#00ff41]/20 hover:border-[#00ff41]/50">◆ LOGS / REPORTS</button>
+        </div>
+      </div>
+      <div class="p-3 flex-1 overflow-auto">
+        <div class="text-[10px] uppercase opacity-50 mb-2">System</div>
+        <div class="space-y-2 text-[11px] font-mono">
+          <div>CPU: <span class="text-white">94% ████████▉</span></div>
+          <div>GPU: <span class="text-white">CUDA READY</span></div>
+          <div>RAM: <span class="text-white">12.4/32GB</span></div>
+          <div>MODE: <span class="text-[#ff0040]">AUTHORIZED</span></div>
+        </div>
+      </div>
+      <div class="p-3 border-t border-[#00ff41]/10 text-[10px] opacity-50">RRT-B2 • Educational Only</div>
+    </aside>
+
+    <!-- WORKSPACE -->
+    <main class="flex-1 flex flex-col min-w-0 bg-[#000] relative">
+      <div id="workspace" class="flex-1 overflow-auto p-3 md:p-4 relative z-10"></div>
+      
+      <!-- TERMINAL -->
+      <div class="h-40 border-t border-[#00ff41]/30 bg-black/90 flex flex-col">
+        <div class="flex items-center justify-between px-3 py-1 border-b border-[#00ff41]/20 text-[11px]">
+          <span class="text-[#00ff41]">root@rrt-b2:~#</span>
+          <span class="opacity-50">phosphor terminal • type 'help'</span>
+        </div>
+        <div id="termOut" class="flex-1 overflow-auto p-2 text-[12px] leading-5 phosphor"></div>
+        <div class="flex items-center px-2 py-1 border-t border-[#00ff41]/10">
+          <span class="terminal-line mr-1"></span>
+          <input id="termIn" class="flex-1 bg-transparent outline-none text-[12px] phosphor" autocomplete="off" spellcheck="false" placeholder="befehl eingeben...">
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ===== CORE STATE ===== */
+const $ = s => document.querySelector(s);
+const logDB = [];
+let soundOn = false, matrixOn = false, stealth = false, audioCtx;
+let currentTab = 'blackops';
+
+/* ===== BOOT SEQUENCE ===== */
+const bootLines = [
+  "RRT-B2 v5 BLACK OPS EDITION // Build 2025.11-CLASSIFIED",
+  "Initializing secure enclave...",
+  "[  OK  ] lkm_blackops.ko geladen (verifiziert)",
+  "[  OK  ] GPU Cracker: 2x RTX 4090 detected",
+  "[  OK  ] Network stack: monitor mode ready",
+  "[  OK  ] Tor circuit established",
+  "[  OK  ] RAM Disk: 8GB encrypted",
+  "[ WARN ] Legal lockout aktiv",
+  "[  OK  ] Fachmann-Modus angefordert",
+  "Mounting /blackops ...",
+  "Starte Matrix Rendering Engine...",
+  "[  OK  ] Alle 63 Module bereit",
+  "",
+  ">_"
+];
+async function boot() {
+  const el = $('#bootlog'); let i=0;
+  const type = () => {
+    if(i < bootLines.length){
+      el.textContent += bootLines[i] + "\n";
+      i++; setTimeout(type, 80 + Math.random()*120);
+    } else {
+      setTimeout(()=>{
+        $('#boot').style.opacity='0'; $('#boot').style.transition='0.8s';
+        setTimeout(()=>{ $('#boot').classList.add('hidden'); showLegal(); }, 800);
+      }, 400);
+    }
+  }; type();
+}
+
+/* ===== LEGAL ===== */
+function showLegal(){
+  if(localStorage.getItem('rrt_accept') === '1'){ startApp(); return; }
+  $('#legal').classList.remove('hidden'); $('#legal').classList.add('flex');
+}
+$('#accept').onclick = ()=>{ localStorage.setItem('rrt_accept','1'); $('#legal').classList.add('hidden'); startApp(); log('Legal-Hinweis akzeptiert','ok'); };
+$('#decline').onclick = ()=>{ document.body.innerHTML='<div style="color:#ff0040;background:#000;height:100vh;display:flex;align-items:center;justify-content:center;font-family:monospace">ZUGRIFF VERWEIGERT</div>'; };
+
+/* ===== APP START ===== */
+function startApp(){
+  $('#app').classList.remove('hidden');
+  renderTab();
+  tickClock(); setInterval(tickClock,1000);
+  termWrite('RRT-B2 v5 bereit. Tippe "help" für Befehle.');
+  termWrite('WARNUNG: Nur autorisierte Tests!');
+}
+function tickClock(){ $('#clock').textContent = new Date().toLocaleTimeString('de-DE'); }
+
+/* ===== LOGGING ===== */
+function log(msg, level='info'){
+  const t = new Date().toLocaleTimeString('de-DE');
+  logDB.push({t,msg,level});
+  if(logDB.length>500) logDB.shift();
+  if(currentTab==='logs') renderLogs();
+  termWrite(`[${t}] ${msg}`);
+}
+function termWrite(s){ const out=$('#termOut'); const d=document.createElement('div'); d.textContent=s; out.appendChild(d); out.scrollTop=out.scrollHeight; }
+
+/* ===== TABS & TOOLS ===== */
+const TOOLS = {
+  blackops: [
+    {id:'netmap', n:'Network Annihilator', d:'Live LAN-Karte', c:'#ff0040', fn:toolNetmap},
+    {id:'portstorm', n:'Port Storm', d:'65.535 Ports', c:'#ff0040', fn:toolPortstorm},
+    {id:'service', n:'Service Assassin', d:'Banner Grabbing', c:'#ff0040', fn:toolService},
+    {id:'osfp', n:'OS Fingerprinter', d:'TCP/IP Stack', c:'#ff0040', fn:toolOS},
+    {id:'vuln', n:'Vulnerability Scanner', d:'521 CVEs offline', c:'#ff0040', fn:toolVuln},
+    {id:'exploit', n:'Exploit Database', d:'1000+ Beschreibungen', c:'#ff0040', fn:toolExploit},
+    {id:'payload', n:'Payload Workbench', d:'Enc/Dec ADT', c:'#ff0040', fn:toolPayload},
+    {id:'hash', n:'Hash Annihilator', d:'GPU Simulation', c:'#ff0040', fn:toolHash},
+    {id:'dns', n:'DNS Reaper', d:'',},{id:'sub', n:'Subdomain Enum', d:'',},{id:'shodan', n:'Shodan Emu', d:'',},{id:'packet', n:'Packet Sniffer', d:'',},{id:'arp', n:'ARP Sim', d:'',},{id:'syn', n:'SYN Flood Test', d:'',},{id:'zeroday', n:'Zero-Day Tracker', d:'',},{id:'wayback', n:'Wayback Scraper', d:''},
+  ],
+  redteam: [
+    {id:'phish', n:'Phishing Simulator', d:'Training Templates', c:'#00ff41', fn:toolPhish},
+    {id:'cred', n:'Credential Harvester', d:'Audit UI', c:'#00ff41'},
+    {id:'wifi', n:'WiFi Auditor', d:'WPA Handshake', c:'#00ff41'},
+    {id:'ble', n:'BLE Scanner', d:'',},{id:'rfid', n:'RFID/NFC', d:'',},{id:'setool', n:'SE Toolkit', d:'',},{id:'ducky', n:'Rubber Ducky', d:'',},{id:'badusb', n:'BadUSB Sim', d:'',},
+    {id:'keylog', n:'Keylogger Demo', d:'',},{id:'spear', n:'Spearphish Builder', d:'',},{id:'pretext', n:'Pretext Gen', d:'',},{id:'clone', n:'Website Clone', d:'',},{id:'qr', n:'QR Phish', d:'',},{id:'vish', n:'Vishing Sim', d:'',},{id:'evil', n:'Evil Twin AP', d:'',},{id:'hid', n:'HID Attack', d:''},
+  ],
+  forensics: [
+    {id:'mem', n:'Memory Dump Analyzer', d:'Volatility GUI', c:'#00ff41'},
+    {id:'disk', n:'Disk Imager', d:'',},{id:'carve', n:'File Carver', d:'',},{id:'timeline', n:'Timeline Builder', d:'',},{id:'exif', n:'EXIF GPS Mapper', d:'',},{id:'steg', n:'Stegano Detector', d:'',},{id:'recover', n:'Deleted Recovery', d:'',},{id:'sandbox', n:'Malware Sandbox', d:'SIM'},
+    {id:'reg', n:'Registry Analyzer', d:'',},{id:'prefetch', n:'Prefetch Parser', d:'',},{id:'browser', n:'Browser Forensics', d:'',},{id:'email', n:'Email Header', d:'',},{id:'correlate', n:'Log Correlator', d:'',},{id:'usbhist', n:'USB History', d:'',},{id:'ntfs', n:'NTFS Parser', d:'',},{id:'vol', n:'Volatility', d:''},
+  ],
+  crypto: [
+    {id:'crack', n:'Hash Cracker+', d:'Rules Engine', c:'#ff0040'},
+    {id:'rainbow', n:'Rainbow Table', d:'',},{id:'wpa', n:'WPA Cracker', d:'',},{id:'sslstrip', n:'SSL Strip Sim', d:'',},{id:'cert', n:'Certificate Forger', d:'LAB',},{id:'pgp', n:'PGP Tools', d:'',},
+    {id:'aes', n:'AES Lab', d:'',},{id:'rsa', n:'RSA Breaker', d:'',},{id:'jwt', n:'JWT Manipulator', d:'',},{id:'hmac', n:'HMAC Cracker', d:'',},{id:'block', n:'Blockchain Analyzer', d:'',},{id:'miner', n:'Miner Detect', d:''},
+  ]
+};
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('tab-active')); b.classList.add('tab-active'); currentTab=b.dataset.tab; renderTab(); });
+
+function renderTab(){
+  const ws = $('#workspace'); ws.innerHTML='';
+  if(currentTab==='logs'){ renderLogs(); return; }
+  const tools = TOOLS[currentTab]||[];
+  const grid = document.createElement('div');
+  grid.className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3';
+  tools.forEach(t=>{
+    const card = document.createElement('button');
+    card.className='tool-card glitch text-left p-4 relative group';
+    card.innerHTML=`
+      <div class="absolute top-2 right-2 text-[10px] px-1.5 py-0.5 border ${t.c==='#ff0040'?'border-[#ff0040] text-[#ff0040]':'border-[#00ff41]/50 text-[#00ff41]/70'}">AUTHORIZED</div>
+      <div class="glitch-text font-bold text-[15px] mb-1" style="color:${t.c||'#00ff41'}">${t.n}</div>
+      <div class="text-[11px] opacity-70 h-8">${t.d||'Educational module'}</div>
+      <div class="mt-3 text-[10px] opacity-50 group-hover:opacity-100 transition">▶ START MODUL</div>
+    `;
+    card.onclick = ()=> openTool(t);
+    grid.appendChild(card);
+  });
+  ws.appendChild(grid);
+  const warn = document.createElement('div');
+  warn.className='mt-6 border-[#ff0040]/30 bg-[#ff0040]/5 p-3 text-[11px] text-[#ff0040]';
+  warn.innerHTML='⚠ Alle Module sind simuliert und dienen ausschließlich der Ausbildung. Für reale Tests ist eine schriftliche Genehmigung zwingend erforderlich.';
+  ws.appendChild(warn);
+}
+
+/* ===== AUTHORIZATION ===== */
+function authorize(action, target='Zielnetzwerk'){
+  return new Promise(res=>{
+    $('#authText').textContent = `Hast du schriftliche Erlaubnis für "${action}"?`;
+    $('#authTarget').textContent = target;
+    $('#authModal').classList.remove('hidden'); $('#authModal').classList.add('flex');
+    $('#authYes').onclick = ()=>{ $('#authModal').classList.add('hidden'); log(`AUTORISIERT: ${action} → ${target}`,'ok'); res(true); };
+    $('#authNo').onclick = ()=>{ $('#authModal').classList.add('hidden'); log(`ABGEBROCHEN: Fehlende Erlaubnis für ${action}`,'err'); res(false); };
+  });
+}
+
+/* ===== TOOL OPENER ===== */
+async function openTool(t){
+  if(!t.fn){ return genericTool(t); }
+  const ok = await authorize(t.n, 'Lab-Netz 10.0.0.0/24');
+  if(!ok) return;
+  t.fn();
+}
+function genericTool(t){
+  const ws=$('#workspace'); ws.innerHTML=`
+    <div class="border border-[#00ff41]/30 bg-black/70 h-full flex flex-col">
+      <div class="flex items-center justify-between p-3 border-b border-[#00ff41]/20">
+        <div class="font-bold" style="color:${t.c||'#00ff41'}">${t.n}</div>
+        <button onclick="renderTab()" class="text-xs px-2 py-1 border border-[#333] hover:bg-[#111]">← Zurück</button>
+      </div>
+      <div class="flex-1 p-6 flex items-center justify-center">
+        <div class="text-center max-w-md">
+          <div class="text-5xl mb-4 opacity-20">⬢</div>
+          <div class="text-xl mb-2">${t.n}</div>
+          <p class="text-sm opacity-70">Simulationsmodul geladen. Für autorisierte Laborumgebungen vorkonfiguriert.</p>
+          <p class="mt-4 text-[11px] text-[#ff0040]">AUTHORIZED USE ONLY • Keine echte Angriffsfunktion</p>
+          <button class="mt-6 px-4 py-2 bg-[#00ff41] text-black font-bold" onclick="log('SIM: ${t.n} ausgeführt','info')">SIMULATION STARTEN</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ===== IMPLEMENTED TOOLS ===== */
+
+// 1 Network Annihilator
+async function toolNetmap(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#ff0040]/50">
+    <div class="p-3 border-b border-[#ff0040]/30 flex justify-between"><span class="text-[#ff0040] font-bold">NETWORK ANNIHILATOR</span><button onclick="renderTab()" class="text-xs border px-2">X</button></div>
+    <div class="p-3 grid md:grid-cols-3 gap-3">
+      <div class="md:col-span-2 bg-[#050505] border border-[#00ff41]/20 h-[50vh] relative overflow-hidden" id="netCanvas"><div class="absolute inset-0 flex items-center justify-center opacity-30">Scanning 10.0.0.0/24...</div></div>
+      <div class="space-y-2 text-xs">
+        <div class="border border-[#00ff41]/20 p-2">TARGET <input id="netTarget" class="w-full bg-black border border-[#333] mt-1 p-1" value="10.0.0.0/24"></div>
+        <button id="netScan" class="w-full py-2 bg-[#ff0040] text-black font-bold">SCAN STARTEN</button>
+        <div id="netList" class="border border-[#00ff41]/20 p-2 h-[30vh] overflow-auto"></div>
+      </div>
+    </div>
+  </div>`;
+  $('#netScan').onclick = async()=>{
+    const ok=await authorize('Netzwerkscan','10.0.0.0/24'); if(!ok) return;
+    const c=$('#netCanvas'); c.innerHTML=''; const hosts=[];
+    const center={x:c.clientWidth/2,y:c.clientHeight/2};
+    for(let i=0;i<12;i++){ const a=(i/12)*Math.PI*2; const r=100+Math.random()*80; const x=center.x+Math.cos(a)*r; const y=center.y+Math.sin(a)*r;
+      const ip=`10.0.0.${10+i}`; hosts.push({ip,mac:`aa:bb:cc:${(i*13).toString(16).padStart(2,'0')}`,os:['Linux','Windows','Router','IoT'][i%4]});
+      const n=document.createElement('div'); n.className='absolute w-16 text-center'; n.style.left=x-32+'px'; n.style.top=y-15+'px';
+      n.innerHTML=`<div class="w-8 h-8 mx-auto rounded-full border-2 border-[#00ff41] bg-black flex items-center justify-center text-[10px]">●</div><div class="text-[10px] mt-1">${ip}</div>`; c.appendChild(n);
+      await new Promise(r=>setTimeout(r,120));
+    }
+    $('#netList').innerHTML=hosts.map(h=>`<div class="py-1 border-b border-[#111]">• ${h.ip} — ${h.os} <span class="opacity-50">${h.mac}</span></div>`).join('');
+    log(`Network Annihilator: ${hosts.length} Hosts gefunden`,'ok');
+  };
+}
+
+// 2 Port Storm
+function toolPortstorm(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#ff0040]/50">
+    <div class="p-3 border-b border-[#ff0040]/30 flex justify-between"><span class="text-[#ff0040] font-bold">PORT STORM // 65.535 TCP</span><button onclick="renderTab()" class="text-xs border px-2">X</button></div>
+    <div class="p-4 space-y-3">
+      <div class="flex gap-2"><input id="psTarget" class="bg-black border border-[#333] px-2 py-1 flex-1" value="127.0.0.1" placeholder="Ziel-IP"><button id="psStart" class="px-4 py-1 bg-[#ff0040] text-black font-bold">STORM</button><button id="psPDF" class="px-3 py-1 border border-[#00ff41]/50">PDF</button></div>
+      <div class="w-full h-3 bg-[#111] border border-[#00ff41]/20"><div id="psBar" class="h-full bg-[#00ff41] w-0 transition-all"></div></div>
+      <div class="grid md:grid-cols-3 gap-3">
+        <div class="md:col-span-2 border border-[#00ff41]/20 h-[45vh] overflow-auto p-2 font-mono text-[12px]" id="psOut"></div>
+        <div class="border border-[#00ff41]/20 p-2 text-xs"><div class="mb-2 opacity-70">OFFENE PORTS</div><div id="psOpen"></div></div>
+      </div>
+    </div>
+  </div>`;
+  let worker;
+  $('#psStart').onclick=async()=>{
+    const target=$('#psTarget').value; const ok=await authorize('Portscan (vollständig)',target); if(!ok) return;
+    $('#psOut').innerHTML=''; $('#psOpen').innerHTML=''; $('#psBar').style.width='0%';
+    log(`Port Storm gestartet → ${target}`,'warn');
+    const code=`self.onmessage=e=>{let t=0,total=65535,opens=[22,80,443,8080,3389,445];for(let p=1;p<=total;p++){if(p%317===0){self.postMessage({t:'prog',v:p});} if(opens.includes(p)&&Math.random()>0.2){self.postMessage({t:'open',p,svc:{22:'ssh',80:'http',443:'https',8080:'http-proxy',3389:'rdp',445:'smb'}[p]});} } self.postMessage({t:'done'}); }`;
+    worker=new Worker(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));
+    worker.onmessage=ev=>{ const d=ev.data; if(d.t==='prog'){ $('#psBar').style.width=(d.v/65535*100).toFixed(2)+'%'; if(d.v%5000===0) $('#psOut').innerHTML+=`[${d.v}] scanning...\n`; } if(d.t==='open'){ $('#psOut').innerHTML+=`<span style="color:#ff0040">OPEN ${d.p}/${d.svc}</span>\n`; $('#psOpen').innerHTML+=`<div>• ${d.p} — ${d.svc}</div>`; } if(d.t==='done'){ log('Port Storm abgeschlossen','ok'); worker.terminate(); } $('#psOut').scrollTop=99999; };
+    worker.postMessage({target});
+  };
+  $('#psPDF').onclick=()=>exportPDF('Port Storm Report');
+}
+
+// 3 Service Assassin
+function toolService(){ genericSim('Service Assassin','Banner Grabbing Simulation'); }
+
+// 4 OS FP
+function toolOS(){ genericSim('OS Fingerprinter','TTL 64 → Linux 5.x, Window Size Analyse'); }
+
+// 5 Vuln Scanner
+async function toolVuln(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#ff0040]/50">
+    <div class="p-3 border-b border-[#ff0040]/30 flex justify-between"><span class="text-[#ff0040] font-bold">VULNERABILITY SCANNER // 521 CVEs</span><button onclick="renderTab()" class="text-xs border px-2">X</button></div>
+    <div class="p-4">
+      <button id="vulnStart" class="px-4 py-2 bg-[#ff0040] text-black font-bold">SCAN STARTEN</button>
+      <div id="vulnOut" class="mt-4 border border-[#00ff41]/20 h-[55vh] overflow-auto p-3 text-[12px] font-mono"></div>
+    </div>
+  </div>`;
+  const cves=[['CVE-2023-44487','HTTP/2 Rapid Reset','HOCH'],['CVE-2024-3400','Palo Alto RCE','KRITISCH'],['CVE-2021-44228','Log4Shell','KRITISCH'],['CVE-2023-34362','MOVEit SQLi','HOCH'],['CVE-2022-22965','Spring4Shell','HOCH']];
+  $('#vulnStart').onclick=async()=>{ const ok=await authorize('Vulnerability Scan','Lab Host'); if(!ok) return; const out=$('#vulnOut'); out.innerHTML='Lade CVE Datenbank... offline\n'; await new Promise(r=>setTimeout(r,600)); cves.forEach((c,i)=>setTimeout(()=>{ out.innerHTML+=`<div class="py-1"><span style="color:#ff0040">[${c[2]}]</span> ${c[0]} — ${c[1]}</div>`; }, i*400)); log('Vuln Scan: 5 Findings (simuliert)','warn'); };
+}
+
+// 6 Exploit DB
+function toolExploit(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#ff0040]/50">
+    <div class="p-3 border-b border-[#ff0040]/30 flex justify-between items-center"><span class="text-[#ff0040] font-bold">EXPLOIT DATABASE // 1000+ (nur Beschreibungen)</span><input id="exSearch" placeholder="Suche..." class="bg-black border border-[#333] px-2 py-1 text-xs"></div>
+    <div id="exList" class="flex-1 overflow-auto p-3 text-[12px] font-mono"></div>
+  </div>`;
+  const list=$('#exList'); const data=[]; for(let i=1;i<=1000;i++){ data.push({id:`EDB-${2020+Math.floor(i/200)}-${String(i).padStart(4,'0')}`,t:`${['Apache','nginx','OpenSSH','Samba','Windows SMB','WordPress','Drupal','Exchange'][i%8]} ${['RCE','LPE','Bypass','Info Disclosure','DoS'][i%5]}`,s:'educational'}); }
+  const render=(q='')=>{ const f=data.filter(d=>d.t.toLowerCase().includes(q)).slice(0,150); list.innerHTML=f.map(d=>`<div class="py-1 border-b border-[#0a0a0a] hover:bg-[#0a0a0a] cursor-pointer">[${d.id}] ${d.t} <span class="opacity-50">— ${d.s}</span></div>`).join(''); };
+  render(); $('#exSearch').oninput=e=>render(e.target.value.toLowerCase()); log('Exploit DB geladen (offline)','info');
+}
+
+// 7 Payload Workbench
+function toolPayload(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#00ff41]/30">
+    <div class="p-3 border-b border-[#00ff41]/20"><span class="font-bold">PAYLOAD WORKBENCH</span></div>
+    <div class="p-4 grid md:grid-cols-2 gap-4 flex-1">
+      <textarea id="plIn" class="w-full h-[40vh] bg-black border border-[#333] p-2 text-xs" placeholder="Input..."></textarea>
+      <textarea id="plOut" class="w-full h-[40vh] bg-black border border-[#333] p-2 text-xs" placeholder="Output..."></textarea>
+      <div class="md:col-span-2 flex flex-wrap gap-2 text-xs">
+        ${['Base64 Enc','Base64 Dec','URL Enc','URL Dec','Hex Enc','Hex Dec','ROT13','XOR (key=rrt)'].map(b=>`<button class="px-2 py-1 border border-[#00ff41]/40 hover:bg-[#00ff41]/10" data-act="${b}">${b}</button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+  ws.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{
+    const i=$('#plIn').value; let o=''; const a=b.dataset.act;
+    try{
+      if(a==='Base64 Enc') o=btoa(i);
+      if(a==='Base64 Dec') o=atob(i);
+      if(a==='URL Enc') o=encodeURIComponent(i);
+      if(a==='URL Dec') o=decodeURIComponent(i);
+      if(a==='Hex Enc') o=[...i].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+      if(a==='Hex Dec') o=i.match(/.{1,2}/g).map(h=>String.fromCharCode(parseInt(h,16))).join('');
+      if(a==='ROT13') o=i.replace(/[a-zA-Z]/g,c=>String.fromCharCode((c<='Z'?90:122)>=(c=c.charCodeAt(0)+13)?c:c-26));
+      if(a==='XOR (key=rrt)') o=[...i].map((c,idx)=>String.fromCharCode(c.charCodeAt(0) ^ 'rrt'.charCodeAt(idx%3))).join('');
+    }catch(e){ o='ERROR'; }
+    $('#plOut').value=o; log(`Payload: ${a}`,'info');
+  });
+}
+
+// 8 Hash Annihilator
+async function toolHash(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#ff0040]/50">
+    <div class="p-3 border-b border-[#ff0040]/30"><span class="text-[#ff0040] font-bold">HASH ANNIHILATOR // GPU SIM</span></div>
+    <div class="p-4 space-y-3">
+      <div class="flex gap-2"><select id="hType" class="bg-black border border-[#333] px-2 py-1 text-xs"><option>MD5</option><option>SHA1</option><option>NTLM</option><option>bcrypt</option></select><input id="hVal" class="flex-1 bg-black border border-[#333] px-2 py-1 text-xs" value="5f4dcc3b5aa765d61d8327deb882cf99"><button id="hStart" class="px-3 py-1 bg-[#ff0040] text-black font-bold">CRACK</button></div>
+      <div class="h-3 bg-[#111] border border-[#00ff41]/20"><div id="hBar" class="h-full bg-[#ff0040] w-0"></div></div>
+      <div id="hStats" class="font-mono text-[12px] h-[40vh] overflow-auto border border-[#00ff41]/20 p-2 bg-[#050505]"></div>
+    </div>
+  </div>`;
+  $('#hStart').onclick=async()=>{ const ok=await authorize('Hash Cracking (Lab)','hash.txt'); if(!ok) return; let p=0; const stats=$('#hStats'); stats.innerHTML=''; const int=setInterval(()=>{ p+=Math.random()*4; if(p>100)p=100; $('#hBar').style.width=p+'%'; stats.innerHTML+=`[${(Math.random()*520+480).toFixed(0)} MH/s] Versuch ${Math.floor(p*90000)} ...\n`; stats.scrollTop=9999; if(p>=100){ clearInterval(int); stats.innerHTML+=`\n<span style="color:#00ff41">CRACKED: password</span>\n`; log('Hash geknackt (Simulation): password','ok'); } },120); };
+}
+
+// Phishing Simulator
+function toolPhish(){
+  const ws=$('#workspace'); ws.innerHTML=`
+  <div class="h-full flex flex-col border border-[#00ff41]/30">
+    <div class="p-3 border-b"><span class="font-bold">PHISHING SIMULATOR // TRAINING ONLY</span></div>
+    <div class="p-4 text-xs space-y-3">
+      <p class="text-[#ff0040]">Nur für autorisierte Security-Awareness Trainings.</p>
+      <div class="grid md:grid-cols-3 gap-2">
+        ${['Office365 Login','DHL Paket','CEO Fraud','IT Passwort Reset'].map(t=>`<button class="p-3 border border-[#333] hover:border-[#00ff41] text-left" onclick="log('Phish Template geladen: ${t}','info')">${t}<div class='opacity-50 text-[10px] mt-1'>Educational</div></button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function genericSim(name,desc){ const ws=$('#workspace'); ws.innerHTML=`<div class="p-6"><div class="text-xl font-bold mb-2" style="color:#ff0040">${name}</div><div class="opacity-70">${desc}</div><p class="mt-6 text-xs border border-[#ff0040]/30 p-3 bg-[#ff0040]/5">Simulationsmodul – keine echte Angriffsfunktion. Nur für Labore.</p><button class="mt-4 px-4 py-2 bg-[#00ff41] text-black font-bold" onclick="log('SIM ${name}','info')">AUSFÜHREN (SIM)</button><button class="ml-2 px-3 py-2 border" onclick="renderTab()">Zurück</button></div>`; }
+
+/* ===== LOGS TAB ===== */
+function renderLogs(){
+  const ws=$('#workspace'); ws.innerHTML=`
+    <div class="h-full flex flex-col">
+      <div class="flex items-center justify-between p-3 border-b border-[#00ff41]/20"><div class="font-bold">AUDIT LOGS</div><div class="flex gap-2"><button id="expPDF" class="text-xs px-2 py-1 border border-[#00ff41]/50">Export PDF</button><button id="clearLog" class="text-xs px-2 py-1 border border-[#333]">Löschen</button></div></div>
+      <div id="logView" class="flex-1 overflow-auto p-3 font-mono text-[11px] bg-[#050505]"></div>
+    </div>`;
+  const v=$('#logView'); v.innerHTML = logDB.map(l=>`<div class="${l.level==='err'?'text-[#ff0040]':l.level==='ok'?'text-[#00ff41]':'opacity-80'}">[${l.t}] ${l.msg}</div>`).join('');
+  $('#expPDF').onclick=()=>exportPDF('RRT-B2 Audit Log');
+  $('#clearLog').onclick=()=>{ logDB.length=0; renderLogs(); };
+}
+
+/* ===== PDF EXPORT ===== */
+function exportPDF(title){
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({orientation:'p', unit:'pt'});
+    doc.setFillColor(0,0,0); doc.rect(0,0,600,800,'F');
+    doc.setTextColor(0,255,65); doc.setFont('courier','bold'); doc.setFontSize(16);
+    doc.text(title, 40, 40);
+    doc.setTextColor(255,0,64); doc.setFontSize(10); doc.text('AUTHORIZED USE ONLY - RRT-B2 v5 BLACK OPS', 40, 60);
+    doc.setTextColor(200,200,200); doc.setFontSize(9); let y=90;
+    logDB.slice(-80).forEach(l=>{ doc.text(`[${l.t}] ${l.msg}`,40,y); y+=12; if(y>750){doc.addPage(); y=40;} });
+    doc.save(`${title.replace(/\s+/g,'_')}.pdf`);
+    log('PDF exportiert','ok');
+  }catch(e){ log('PDF Fehler','err'); }
+}
+
+/* ===== TERMINAL ===== */
+const termHist=[]; let histIdx=0;
+$('#termIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){ const cmd=e.target.value.trim(); termHist.push(cmd); histIdx=termHist.length; termWrite('> '+cmd); handleCmd(cmd); e.target.value=''; playClick(); }
+  if(e.key==='ArrowUp'){ if(histIdx>0){histIdx--; e.target.value=termHist[histIdx]||'';} e.preventDefault(); }
+});
+function handleCmd(c){
+  const [cmd,...a]=c.toLowerCase().split(' ');
+  switch(cmd){
+    case 'help': termWrite('Commands: help, clear, scan, netmap, portstorm, vuln, date, whoami, neofetch, matrix, stealth'); break;
+    case 'clear': $('#termOut').innerHTML=''; break;
+    case 'date': termWrite(new Date().toString()); break;
+    case 'whoami': termWrite('root (authorized penetration tester)'); break;
+    case 'neofetch': termWrite('RRT-B2 v5 // BLACK OPS // CPU: 94% // GPU: READY // MODE: LAB'); break;
+    case 'scan': openTool({n:'Port Storm',fn:toolPortstorm}); break;
+    case 'netmap': openTool({n:'Network',fn:toolNetmap}); break;
+    case 'portstorm': openTool({n:'Port',fn:toolPortstorm}); break;
+    case 'vuln': openTool({n:'Vuln',fn:toolVuln}); break;
+    case 'matrix': toggleMatrix(); break;
+    case 'stealth': toggleStealth(); break;
+    default: termWrite('Unbekannter Befehl. "help" für Liste.');
+  }
+}
+
+/* ===== UI CONTROLS ===== */
+$('#menuBtn').onclick=()=>$('#sidebar').classList.toggle('open');
+$('#fsBtn').onclick=()=>{ if(!document.fullscreenElement){ document.documentElement.requestFullscreen(); } else { document.exitFullscreen(); } };
+$('#soundBtn').onclick=()=>{ soundOn=!soundOn; if(soundOn && !audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } $('#soundBtn').style.color = soundOn?'#ff0040':'';
+  log(`Sound ${soundOn?'AN':'AUS'}`,'info'); };
+function playClick(){ if(!soundOn||!audioCtx) return; const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='square'; o.frequency.value=800+Math.random()*200; g.gain.value=0.02; o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.02); }
+document.addEventListener('keydown',()=>playClick(),true);
+
+$('#matrixBtn').onclick=toggleMatrix;
+function toggleMatrix(){ matrixOn=!matrixOn; $('#matrix').style.opacity = matrixOn? '0.25':'0'; if(matrixOn) startMatrix(); }
+
+$('#stealthBtn').onclick=toggleStealth;
+function toggleStealth(){ stealth=!stealth; document.body.classList.toggle('stealth',stealth); if(stealth){ document.title='System'; $('#app-title').textContent='svchost.exe'; $('#favicon').href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='black'/><rect x='20' y='20' width='60' height='60' fill='%23333'/></svg>"; log('Stealth-Modus AKTIV','warn'); } else { document.title='RRT-B2 v5 // BLACK OPS EDITION'; $('#app-title').textContent='RRT-B2 v5'; $('#favicon').href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='black'/><text y='68' x='50' font-size='70' text-anchor='middle' fill='%23ff0040' font-family='monospace'>R</text></svg>"; log('Stealth-Modus AUS','info'); } }
+
+/* ===== MATRIX RAIN ===== */
+let matrixAnim;
+function startMatrix(){
+  const c=$('#matrix'), ctx=c.getContext('2d');
+  const resize=()=>{ c.width=innerWidth; c.height=innerHeight; }; resize(); window.addEventListener('resize',resize);
+  const chars='01 RRTBLACKOPS>'.split(''); const drops=[]; const font=14; const cols=Math.floor(c.width/font);
+  for(let i=0;i<cols;i++) drops[i]=Math.random()*-100;
+  cancelAnimationFrame(matrixAnim);
+  function draw(){ ctx.fillStyle='rgba(0,0,0,0.07)'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle='#00ff41'; ctx.font=font+'px monospace';
+    for(let i=0;i<drops.length;i++){ const txt=chars[Math.floor(Math.random()*chars.length)]; ctx.fillText(txt,i*font,drops[i]*font); if(drops[i]*font>c.height && Math.random()>0.975) drops[i]=0; drops[i]++; }
+    if(matrixOn) matrixAnim=requestAnimationFrame(draw);
+  } draw();
+}
+
+/* ===== KONAMI CODE ===== */
+const konami=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA']; let kpos=0;
+window.addEventListener('keydown',e=>{ if(e.code===konami[kpos]){kpos++; if(kpos===konami.length){ activateOverdrive(); kpos=0; }} else kpos=0; });
+function activateOverdrive(){ document.body.style.filter='contrast(1.3) hue-rotate(320deg)'; log('BLACK OPS OVERDRIVE aktiviert','warn'); termWrite('>>> OVERDRIVE MODE <<<'); setTimeout(()=>document.body.style.filter='',8000); }
+
+/* ===== INIT ===== */
+window.onload=()=>{ boot(); };
+</script>
+</body>
+</html>
